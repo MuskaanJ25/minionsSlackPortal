@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-denim-50 text-base text-overall-900 font-sans antialiased;
+    background-image: radial-gradient(circle at 8% 8%, rgba(250, 204, 21, 0.22) 0, rgba(250, 204, 21, 0) 35%),
+      radial-gradient(circle at 90% 15%, rgba(53, 100, 200, 0.18) 0, rgba(53, 100, 200, 0) 36%);
+    min-height: 100vh;
+  }
+}
+
+@layer utilities {
+  .banana-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #facc15 rgba(20, 38, 71, 0.18);
+  }
+
+  .banana-scrollbar::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  .banana-scrollbar::-webkit-scrollbar-thumb {
+    background: #facc15;
+    border-radius: 9999px;
+  }
+
+  .banana-scrollbar::-webkit-scrollbar-track {
+    background: rgba(20, 38, 71, 0.18);
+  }
+}
