@@ -27,7 +27,7 @@ export default function ChatHeader({ title, topic, members }) {
       </div>
       <div className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-banana-100 px-4 py-2 text-sm font-semibold text-overall-700">
         <UsersRound className="h-4 w-4" />
-        {members} minions online
+        {members} participants
       </div>
     </header>
   );

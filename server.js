@@ -30,10 +30,10 @@ function requireSlackToken(req, res, next) {
     next();
     return;
   }
-  res.status(400).json({
-    error: "Slack token missing",
-    setupHint:
-      "Set SLACK_BOT_TOKEN (or SLACK_USER_TOKEN) and restart Express. Example: SLACK_BOT_TOKEN=xoxb-... touch /tmp/restart-express",
+  res.status(401).json({
+    error: "Slack is not connected yet",
+    needsAuth: true,
+    setupHint: "Connect Slack for this app to load your real workspace messages.",
   });
 }
 

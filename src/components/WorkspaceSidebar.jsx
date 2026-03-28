@@ -18,7 +18,7 @@ export default function WorkspaceSidebar({
       <div className="mb-4 flex items-center justify-between">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-banana-300">Workspace</p>
-          <h1 className="text-2xl font-extrabold tracking-tight text-banana-500">{workspaceName || 'Minions HQ'}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-banana-500">{workspaceName || 'Slack Workspace'}</h1>
         </div>
         <button
           type="button"
@@ -35,7 +35,7 @@ export default function WorkspaceSidebar({
           type="text"
           value=""
           readOnly
-          placeholder="Search chatter"
+          placeholder="Search conversations"
           className="w-full bg-transparent text-base text-denim-50 placeholder:text-denim-100/80 outline-none"
         />
       </label>
@@ -72,7 +72,7 @@ export default function WorkspaceSidebar({
       <div className="banana-scrollbar flex max-h-[240px] flex-col gap-2 overflow-y-auto pr-1 md:max-h-[calc(100vh-250px)]">
         {activeList.length === 0 && (
           <div className="rounded-xl bg-denim-700/30 p-4 text-sm text-denim-100">
-            No {activeTab === 'channels' ? 'channels' : 'DMs'} found for this Slack token.
+            No {activeTab === 'channels' ? 'channels' : 'DMs'} are available yet.
           </div>
         )}
         {activeList.map((item, i) => (
