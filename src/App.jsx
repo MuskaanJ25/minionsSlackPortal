@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Bot, Sparkles } from 'lucide-react';
 import ChatHeader from './components/ChatHeader';
@@ -6,107 +6,102 @@ import MessageComposer from './components/MessageComposer';
 import MessageList from './components/MessageList';
 import WorkspaceSidebar from './components/WorkspaceSidebar';
 
-const initialChannels = [
-  {
-    id: 'banana-labs',
-    name: 'banana-labs',
-    topic: 'Ship experiments fast and keep Gru posted.',
-    members: 12,
-    unread: 3,
-    messages: [
-      { id: 'c-1', user: 'Kevin', text: 'Prototype rocket skates passed test #3. Zero crashes this time.', time: '8:41 AM', isSelf: false },
-      { id: 'c-2', user: 'Stuart', text: 'Uploading demo now. Need 2 reviewers for launch checklist.', time: '8:45 AM', isSelf: false },
-      { id: 'c-3', user: 'You', text: 'I can review in 10 minutes. Tag me when the clip is up.', time: '8:46 AM', isSelf: true },
-    ],
-  },
-  {
-    id: 'mission-control',
-    name: 'mission-control',
-    topic: 'Daily standups, blockers, and mission timings.',
-    members: 18,
-    unread: 1,
-    messages: [
-      { id: 'c2-1', user: 'Bob', text: 'Reminder: standup starts at 09:00 with banana coffee.', time: '8:15 AM', isSelf: false },
-      { id: 'c2-2', user: 'You', text: 'Noted. I will post deployment updates after standup.', time: '8:18 AM', isSelf: true },
-    ],
-  },
-  {
-    id: 'meme-factory',
-    name: 'meme-factory',
-    topic: 'Memes, reactions, and all non-critical chatter.',
-    members: 28,
-    unread: 0,
-    messages: [
-      { id: 'c3-1', user: 'Otto', text: 'New sticker pack uploaded: banana thumbs-up only.', time: 'Yesterday', isSelf: false },
-    ],
-  },
-];
-
-const initialDms = [
-  {
-    id: 'gru',
-    name: 'Gru',
-    topic: 'Direct line to boss-mode strategy.',
-    members: 2,
-    unread: 2,
-    messages: [
-      { id: 'd-1', user: 'Gru', text: 'Need a quick status summary for the portal launch.', time: '7:55 AM', isSelf: false },
-      { id: 'd-2', user: 'You', text: 'On track. UI will be ready this morning.', time: '7:56 AM', isSelf: true },
-    ],
-  },
-  {
-    id: 'agnes',
-    name: 'Agnes',
-    topic: 'Wholesome feedback and design opinions.',
-    members: 2,
-    unread: 0,
-    messages: [
-      { id: 'd2-1', user: 'Agnes', text: 'Can we make the header extra sparkly?', time: 'Yesterday', isSelf: false },
-    ],
-  },
-];
-
 export default function App() {
   const [activeTab, setActiveTab] = useState('channels');
-  const [activeId, setActiveId] = useState(initialChannels[0].id);
-  const [channels, setChannels] = useState(initialChannels);
-  const [dms, setDms] = useState(initialDms);
+  const [activeId, setActiveId] = useState('');
+  const [channels, setChannels] = useState([]);
+  const [dms, setDms] = useState([]);
+  const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
+  const [workspaceName, setWorkspaceName] = useState('Minions HQ');
+  const [workspaceLoading, setWorkspaceLoading] = useState(true);
+  const [workspaceError, setWorkspaceError] = useState('');
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [messagesError, setMessagesError] = useState('');
+  const [isSending, setIsSending] = useState(false);
 
   const activeList = activeTab === 'channels' ? channels : dms;
-  const activeConversation = useMemo(
-    () => activeList.find((item) => item.id === activeId) || activeList[0],
-    [activeId, activeList]
-  );
+  const activeConversation = useMemo(() => activeList.find((item) => item.id === activeId) || null, [activeId, activeList]);
+
+  const loadWorkspace = async () => {
+    setWorkspaceLoading(true);
+    setWorkspaceError('');
+    try {
+      const response = await fetch('/api/slack/bootstrap');
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || data.setupHint || 'Failed to load Slack workspace.');
+
+      setWorkspaceName(data.teamName || 'Minions HQ');
+      setChannels(data.channels || []);
+      setDms(data.dms || []);
+      const firstChannels = data.channels || [];
+      const firstDms = data.dms || [];
+      const nextActiveId = firstChannels[0]?.id || firstDms[0]?.id || '';
+      const nextTab = firstChannels.length > 0 ? 'channels' : 'dms';
+      setActiveTab(nextTab);
+      setActiveId(nextActiveId);
+    } catch (error) {
+      setWorkspaceError(error.message || 'Could not connect to Slack');
+    } finally {
+      setWorkspaceLoading(false);
+    }
+  };
+
+  const loadMessages = async (conversationId) => {
+    if (!conversationId) {
+      setMessages([]);
+      return;
+    }
+    setMessagesLoading(true);
+    setMessagesError('');
+    try {
+      const response = await fetch(`/api/slack/messages/${conversationId}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to load Slack messages.');
+      setMessages(data.messages || []);
+    } catch (error) {
+      setMessagesError(error.message || 'Failed to load Slack messages.');
+      setMessages([]);
+    } finally {
+      setMessagesLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadWorkspace();
+  }, []);
+
+  useEffect(() => {
+    loadMessages(activeId);
+  }, [activeId]);
 
   const onSwitchTab = (tab) => {
     setActiveTab(tab);
     const nextList = tab === 'channels' ? channels : dms;
-    setActiveId(nextList[0].id);
+    setActiveId(nextList[0]?.id || '');
   };
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
-
-    const message = {
-      id: `${activeId}-${Date.now()}`,
-      user: 'You',
-      text: trimmed,
-      time: 'Now',
-      isSelf: true,
-    };
-
-    if (activeTab === 'channels') {
-      setChannels((current) =>
-        current.map((item) => (item.id === activeId ? { ...item, messages: [...item.messages, message] } : item))
-      );
-    } else {
-      setDms((current) =>
-        current.map((item) => (item.id === activeId ? { ...item, messages: [...item.messages, message] } : item))
-      );
+    if (!activeId) return;
+    setIsSending(true);
+    setMessagesError('');
+    try {
+      const response = await fetch('/api/slack/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conversationId: activeId, text: trimmed }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to send message.');
+      setDraft('');
+      await loadMessages(activeId);
+    } catch (error) {
+      setMessagesError(error.message || 'Failed to send message.');
+    } finally {
+      setIsSending(false);
     }
-    setDraft('');
   };
 
   return (
@@ -124,12 +119,37 @@ export default function App() {
           dms={dms}
           activeId={activeId}
           setActiveId={setActiveId}
+          workspaceName={workspaceName}
         />
 
         <section className="flex min-h-[60vh] flex-1 flex-col">
-          <ChatHeader title={activeConversation.name} topic={activeConversation.topic} members={activeConversation.members} />
-          <MessageList messages={activeConversation.messages} />
-          <MessageComposer draft={draft} setDraft={setDraft} onSend={handleSend} />
+          <ChatHeader
+            title={activeConversation?.name || 'No conversation selected'}
+            topic={activeConversation?.topic || 'Connect Slack to view live conversations'}
+            members={activeConversation?.members || 0}
+          />
+          {workspaceLoading ? (
+            <div className="flex flex-1 items-center justify-center px-4 py-8">
+              <p className="rounded-xl bg-white px-4 py-3 text-base text-overall-400 shadow-sm">Loading Slack workspace...</p>
+            </div>
+          ) : workspaceError ? (
+            <div className="flex flex-1 items-center justify-center px-4 py-8">
+              <div className="max-w-lg rounded-2xl bg-red-50 p-4 text-red-700 shadow-sm">
+                <p className="font-semibold">Slack connection failed</p>
+                <p className="mt-1 text-sm">{workspaceError}</p>
+                <button
+                  type="button"
+                  onClick={loadWorkspace}
+                  className="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-red-600 px-4 text-white transition hover:bg-red-700"
+                >
+                  Retry
+                </button>
+              </div>
+            </div>
+          ) : (
+            <MessageList messages={messages} isLoading={messagesLoading} error={messagesError} />
+          )}
+          <MessageComposer draft={draft} setDraft={setDraft} onSend={handleSend} isSending={isSending} />
         </section>
 
         <aside className="hidden w-72 border-l border-denim-100 bg-denim-50/60 px-5 py-6 lg:block">
@@ -140,23 +160,29 @@ export default function App() {
             </p>
             <h3 className="text-xl font-bold tracking-tight">Launch Portal v1</h3>
             <p className="mt-2 text-sm leading-relaxed text-denim-100">
-              Keep updates concise, drop demos in-thread, and react with bananas when tasks are done.
+              Live sync with {workspaceName}. Keep updates concise and react with bananas when tasks are done.
             </p>
           </div>
 
           <div className="space-y-3">
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-overall-400">Online now</p>
-            {['Kevin', 'Stuart', 'Bob', 'Otto'].map((person) => (
+            {messages
+              .slice(-6)
+              .map((message) => message.user)
+              .filter((value, index, all) => all.indexOf(value) === index)
+              .slice(0, 4)
+              .map((person) => (
               <div key={person} className="flex min-h-[44px] items-center gap-3 rounded-xl bg-white p-3 shadow-sm">
                 <div className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-banana-300 text-overall-900">
                   <Bot className="h-4 w-4" />
                 </div>
                 <div>
                   <p className="font-semibold text-overall-900">{person}</p>
-                  <p className="text-sm text-overall-400">Building silly serious things</p>
+                  <p className="text-sm text-overall-400">Active in current conversation</p>
                 </div>
               </div>
-            ))}
+              ))}
+            {messages.length === 0 && <p className="text-sm text-overall-400">No active users in this thread yet.</p>}
           </div>
         </aside>
       </motion.div>

@@ -1,7 +1,31 @@
 import clsx from 'clsx';
 import { motion } from 'framer-motion';
 
-export default function MessageList({ messages }) {
+export default function MessageList({ messages, isLoading, error }) {
+  if (isLoading) {
+    return (
+      <div className="flex flex-1 items-center justify-center px-4 py-8">
+        <p className="rounded-xl bg-white px-4 py-3 text-base text-overall-400 shadow-sm">Loading Slack messages...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-1 items-center justify-center px-4 py-8">
+        <p className="max-w-md rounded-xl bg-red-50 px-4 py-3 text-base text-red-700 shadow-sm">{error}</p>
+      </div>
+    );
+  }
+
+  if (messages.length === 0) {
+    return (
+      <div className="flex flex-1 items-center justify-center px-4 py-8">
+        <p className="rounded-xl bg-white px-4 py-3 text-base text-overall-400 shadow-sm">No messages yet in this conversation.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="banana-scrollbar flex-1 space-y-4 overflow-y-auto px-4 py-5 md:px-6">
       {messages.map((message, i) => (

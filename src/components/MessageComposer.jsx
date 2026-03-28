@@ -1,6 +1,6 @@
-import { Mic, Paperclip, SendHorizontal } from 'lucide-react';
+import { LoaderCircle, Mic, Paperclip, SendHorizontal } from 'lucide-react';
 
-export default function MessageComposer({ draft, setDraft, onSend }) {
+export default function MessageComposer({ draft, setDraft, onSend, isSending }) {
   return (
     <form
       className="border-t border-denim-100 bg-white/90 px-4 py-4 backdrop-blur md:px-6"
@@ -33,10 +33,11 @@ export default function MessageComposer({ draft, setDraft, onSend }) {
         </button>
         <button
           type="submit"
+          disabled={isSending}
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-banana-500 text-overall-900 transition hover:brightness-105 active:scale-[0.98]"
           aria-label="Send message"
         >
-          <SendHorizontal className="h-5 w-5" />
+          {isSending ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}
         </button>
       </div>
     </form>
