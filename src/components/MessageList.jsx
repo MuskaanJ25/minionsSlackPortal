@@ -21,7 +21,7 @@ export default function MessageList({ messages, isLoading, error }) {
   if (messages.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center px-4 py-8">
-        <p className="rounded-xl bg-white px-4 py-3 text-base text-overall-400 shadow-sm">No messages yet in this conversation.</p>
+        <p className="rounded-xl bg-white px-4 py-3 text-base text-overall-400 shadow-sm">No messages are available for this conversation yet.</p>
       </div>
     );
   }

@@ -10,6 +10,7 @@ export default {
         banana: {
           50: '#fffdee',
           100: '#fff8cc',
+          200: '#ffef9f',
           300: '#ffe67a',
           500: '#facc15',
           600: '#eab308',
